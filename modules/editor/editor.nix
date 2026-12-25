@@ -32,7 +32,7 @@
         "editor.fontSize" = 15;
         "editor.fontLigatures" = true;
         "editor.formatOnSave" = true;
-
+        "git.autofetch" = true;
         "vim.useSystemClipboard" = true;
       };
     };
