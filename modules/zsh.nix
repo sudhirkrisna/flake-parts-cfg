@@ -10,6 +10,7 @@
 
       shellAliases = {
         nrs = "nh os switch ~/Configuration";
+        ns = "nix-shell --run zsh -p";
       };
     };
   };

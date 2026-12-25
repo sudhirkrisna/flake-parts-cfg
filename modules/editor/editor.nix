@@ -33,6 +33,7 @@
         "editor.fontLigatures" = true;
         "editor.formatOnSave" = true;
         "git.autofetch" = true;
+        "git.confirmSync" = false;
         "vim.useSystemClipboard" = true;
       };
     };
