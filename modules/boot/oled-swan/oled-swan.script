@@ -1,0 +1,176 @@
+# Size of the original wallpaper and where the crop was taken from
+WALL_W = 3000; WALL_H = 1722; CROP_X = 720; CROP_Y = 568;
+
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+sw = Window.GetWidth();
+sh = Window.GetHeight();
+
+# "cover" scaling, the same as a filled desktop wallpaper
+scale = Math.Max(sw / WALL_W, sh / WALL_H);
+left = Window.GetX() + (sw - WALL_W * scale) / 2;
+top = Window.GetY() + (sh - WALL_H * scale) / 2;
+
+fun px(f) { return left + f * WALL_W * scale; }
+fun py(f) { return top + f * WALL_H * scale; }
+
+swan_src = Image("swan.png");
+swan_img = swan_src.Scale(Math.Int(swan_src.GetWidth() * scale), Math.Int(swan_src.GetHeight() * scale));
+swan = Sprite(swan_img);
+swan.SetPosition(left + CROP_X * scale, top + CROP_Y * scale, 0);
+
+# ---- reflection, cut into strips so it can shimmer ----
+CUT = 345; STEP = 7; STRIPS = 40;
+swan_x = left + CROP_X * scale;
+for (i = 0; i < STRIPS; i++) {
+    src = Image("refl" + i + ".png");
+    y0 = Math.Int((CUT + i * STEP) * scale);
+    y1 = Math.Int((CUT + i * STEP + src.GetHeight()) * scale);
+    strip[i] = Sprite(src.Scale(swan_img.GetWidth(), y1 - y0));
+    strip[i].SetPosition(swan_x, top + CROP_Y * scale + y0, 0);
+    strip[i].SetOpacity(0);
+}
+swan.SetOpacity(0);
+
+# ---- ripples ----
+FRAMES = 40;
+RINGS = 4;
+ripple_src = Image("ripple.png");
+for (i = 0; i < FRAMES; i++) {
+    w = WALL_W * scale * (0.15 + 0.19 * i / FRAMES);
+    frame[i] = ripple_src.Scale(Math.Int(w), Math.Int(w / 5));
+}
+for (r = 0; r < RINGS; r++) {
+    ring[r] = Sprite();
+    ring[r].SetZ(1);
+}
+
+tick = 0;
+GLIDE_END = 0.20;   # the glide finishes at this boot progress
+MIN_TICKS = 60;     # smooths out jumps in progress (50 ticks = 1 second)
+g = 0;
+progress = 0;
+prompted = 0;
+fun refresh() {
+    global.tick++;
+    # follow boot progress; go by time outside boot or once a prompt has appeared
+    target = 1;
+    if (global.mode == "boot" && !global.prompted)
+        target = Math.Min(1, global.progress / global.GLIDE_END);
+    global.g = Math.Min(target, global.g + 1 / global.MIN_TICKS);
+    g = global.g;
+    left_to_go = (1 - g) * (1 - g) * (1 - g);      # ease out
+    dx = -left_to_go * global.WALL_W * global.scale * 0.14;
+    alpha = Math.Min(1, g * 1.8);
+
+    global.swan.SetX(global.swan_x + dx);
+    global.swan.SetOpacity(alpha);
+
+    # waves grow with depth, and are choppier while the swan moves
+    for (i = 0; i < global.STRIPS; i++) {
+        depth = i / global.STRIPS;
+        amp = (1 + 6 * depth) * (1 + 2 * left_to_go) * global.scale;
+        wave = Math.Sin(global.tick * 0.09 - i * 0.55) + 0.4 * Math.Sin(global.tick * 0.051 + i * 1.3);
+        global.strip[i].SetX(global.swan_x + dx + amp * wave);
+        global.strip[i].SetOpacity(alpha * (1 - 0.25 * depth));
+    }
+
+    for (r = 0; r < global.RINGS; r++) {
+        t = (global.tick / 220 + r / global.RINGS) % 1;
+        img = global.frame[Math.Int(t * global.FRAMES)];
+        global.ring[r].SetImage(img);
+        global.ring[r].SetX(px(0.479) + dx - img.GetWidth() / 2);
+        global.ring[r].SetY(py(0.522));
+        global.ring[r].SetOpacity(0.5 * alpha * Math.Min(1, t * 5) * (1 - t));
+    }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+# ---- boot progress (drives the glide, no bar) ----
+bar_y = py(0.75);
+
+fun set_progress(p) {
+    global.progress = p;
+}
+
+mode = Plymouth.GetMode();
+if (mode == "boot" || mode == "resume") {
+    fun on_boot(duration, p) { set_progress(p); }
+    Plymouth.SetBootProgressFunction(on_boot);
+}
+
+fun on_update(p) { set_progress(p / 100); }
+Plymouth.SetSystemUpdateFunction(on_update);
+
+# ---- password and question prompts ----
+dot_size = Math.Max(8, Math.Int(sh / 110));
+dot_img = Image("dot.png").Scale(dot_size, dot_size);
+prompt = Sprite();
+answer = Sprite();
+prompt.SetZ(4);
+answer.SetZ(4);
+
+fun centre(sprite, text, y, shade) {
+    img = Image.Text(text, shade, shade, shade);
+    sprite.SetImage(img);
+    sprite.SetPosition(px(0.479) - img.GetWidth() / 2, y, 4);
+    sprite.SetOpacity(1);
+}
+
+fun clear_dots() {
+    for (i = 0; global.dots[i]; i++)
+        global.dots[i].SetOpacity(0);
+}
+
+fun show_prompt(text) {
+    global.prompted = 1;
+    centre(global.prompt, text, global.bar_y - global.dot_size * 3, 0.6);
+}
+
+fun on_password(text, bullets) {
+    show_prompt(text);
+    clear_dots();
+    global.answer.SetOpacity(0);
+    n = Math.Min(bullets, 32);
+    step = global.dot_size * 1.8;
+    for (i = 0; i < n; i++) {
+        if (!global.dots[i]) global.dots[i] = Sprite(global.dot_img);
+        global.dots[i].SetPosition(px(0.479) - (n * step) / 2 + i * step, global.bar_y, 4);
+        global.dots[i].SetOpacity(0.9);
+    }
+}
+
+fun on_question(text, entry) {
+    show_prompt(text);
+    clear_dots();
+    centre(global.answer, entry, global.bar_y, 0.9);
+}
+
+fun on_normal() {
+    clear_dots();
+    global.prompt.SetOpacity(0);
+    global.answer.SetOpacity(0);
+}
+
+Plymouth.SetDisplayPasswordFunction(on_password);
+Plymouth.SetDisplayQuestionFunction(on_question);
+Plymouth.SetDisplayNormalFunction(on_normal);
+
+# ---- messages (e.g. disk checks) ----
+message = Sprite();
+fun on_message(text) { centre(global.message, text, py(0.80), 0.45); }
+fun on_hide_message(text) { global.message.SetOpacity(0); }
+Plymouth.SetMessageFunction(on_message);
+Plymouth.SetHideMessageFunction(on_hide_message);
+
+# ---- shutdown and reboot: pure black ----
+if (mode == "shutdown" || mode == "reboot") {
+    swan.SetOpacity(0);
+    for (i = 0; i < STRIPS; i++)
+        strip[i].SetOpacity(0);
+    fun nothing() {}
+    Plymouth.SetRefreshFunction(nothing);
+    Plymouth.SetMessageFunction(nothing);
+    Plymouth.SetDisplayNormalFunction(nothing);
+}

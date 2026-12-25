@@ -1,0 +1,10 @@
+{ inputs, ... }: {
+  flake.homeModules.zen = { ... }: {
+    imports = [ inputs.zen-browser.homeModules.twilight ];
+
+    programs.zen-browser = {
+      enable = true;
+      setAsDefaultBrowser = true;
+    };
+  };
+}

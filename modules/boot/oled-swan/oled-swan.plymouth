@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=OLED Swan
+Description=A white swan on black water
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/oled-swan
+ScriptFile=/usr/share/plymouth/themes/oled-swan/oled-swan.script
