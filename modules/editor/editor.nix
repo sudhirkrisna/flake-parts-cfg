@@ -35,6 +35,7 @@
         "git.autofetch" = true;
         "git.confirmSync" = false;
         "vim.useSystemClipboard" = true;
+        "explorer.confirmDragAndDrop" = false;
       };
     };
   };
