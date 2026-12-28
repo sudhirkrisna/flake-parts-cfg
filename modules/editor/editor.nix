@@ -36,6 +36,7 @@
         "git.confirmSync" = false;
         "vim.useSystemClipboard" = true;
         "explorer.confirmDragAndDrop" = false;
+        "keyboard.dispatch"= "keyCode";
       };
     };
   };
