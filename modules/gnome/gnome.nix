@@ -14,6 +14,7 @@
       gnomeExtensions.blur-my-shell
       gnomeExtensions.just-perfection
       gnomeExtensions.hide-top-bar
+      nautilus-python
       (pkgs.runCommand "gnome-shell-extension-swan-ripple" { } ''
         dir=$out/share/gnome-shell/extensions/swan-ripple@local
         mkdir -p $dir

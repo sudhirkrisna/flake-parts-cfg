@@ -9,7 +9,6 @@
       config-base
       hardware
       terminal
-      moonshine
       gnome
       gaze
       nh

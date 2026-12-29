@@ -2,6 +2,9 @@
 
 {
   flake.nixosModules.discord = { pkgs, ... }: {
-    environment.systemPackages = [pkgs.discord];
+    environment.systemPackages = [
+      pkgs.discord
+      pkgs.vesktop
+    ];
   };
 }
