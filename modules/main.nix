@@ -14,6 +14,7 @@
       nh
       discord
       fonts
+      steam
       boot
     ];
   };
